@@ -72,6 +72,7 @@ second request.
 | `content.css` | Panel styles, themed with GitHub's CSS variables (works in dark mode) |
 | `background.js` | OpenAI request, summary cache |
 | `options.html` / `options.js` | Key, model and base URL settings, cache size and clear |
+| `options.css`, `tokens.css`, `fonts/` | Options page styles: Igor Sirotin Design System (Claude Design); `tokens.css` copied verbatim, fonts bundled so the page makes no outside requests |
 
 ## Previewing without installing
 

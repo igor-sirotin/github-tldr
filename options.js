@@ -9,6 +9,8 @@ const model = document.getElementById('model');
 const base = document.getElementById('base');
 const status = document.getElementById('status');
 
+document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
+
 chrome.storage.local.get(Object.keys(DEFAULTS)).then((stored) => {
   const s = { ...DEFAULTS, ...stored };
   key.value = s.openaiKey;
@@ -24,7 +26,7 @@ async function showCacheSize() {
   cacheInfo.textContent =
     n === 0
       ? 'Nothing cached yet. Summaries are reused until a comment is edited.'
-      : `${n} summary${n === 1 ? '' : 's'} cached and reused until the comment is edited.`;
+      : `${n} ${n === 1 ? 'summary' : 'summaries'} cached and reused until the comment is edited.`;
 }
 
 showCacheSize();
