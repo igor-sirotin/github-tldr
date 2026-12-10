@@ -137,19 +137,35 @@ async function getSettings() {
 }
 
 // The key goes in a header to this URL, so it must never travel in the clear.
-// Plain http is accepted only for a proxy on this machine.
+// Plain http is accepted only for a proxy on this machine. A query string or
+// fragment would swallow the path appended below, so neither is allowed.
 function endpoint(baseUrl) {
-  let url;
+  let base;
   try {
-    url = new URL(String(baseUrl).replace(/\/+$/, '') + '/chat/completions');
+    base = new URL(String(baseUrl));
   } catch {
     throw new Error('The API base URL in the extension options is not a valid URL.');
   }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+  const local = ['localhost', '127.0.0.1'].includes(base.hostname);
+  if (base.protocol !== 'https:' && !(base.protocol === 'http:' && local)) {
     throw new Error('The API base URL must use https:// (plain http only for localhost).');
   }
-  return url.href;
+  if (base.search || base.hash) {
+    throw new Error('The API base URL must not have a query string or fragment.');
+  }
+  return new URL(base.pathname.replace(/\/+$/, '') + '/chat/completions', base.origin).href;
+}
+
+// api.openai.com is granted at install. Any other endpoint is an optional host
+// permission, asked for when it is saved in the options; without it the
+// request would fail on CORS with an unhelpful "Failed to fetch".
+async function checkAccess(url) {
+  const origin = new URL(url).origin;
+  if (origin === 'https://api.openai.com') return;
+  const granted = await chrome.permissions.contains({ origins: [`${origin}/*`] });
+  if (!granted) {
+    throw new Error(`No access to ${new URL(url).host}. Save the API base URL again in the extension options to allow it.`);
+  }
 }
 
 async function tldr(text, kind) {
@@ -158,6 +174,7 @@ async function tldr(text, kind) {
     throw new Error('No OpenAI API key set. Open the extension options and add one.');
   }
   const url = endpoint(openaiBaseUrl);
+  await checkAccess(url);
 
   const key = cacheKey(openaiModel, keyedText(text, kind));
   const cache = await readCache();
@@ -165,12 +182,15 @@ async function tldr(text, kind) {
 
   let data = null;
   let ok = false;
+  // One deadline for the whole summary, retries included, so the timeout
+  // message is true whatever happened before it.
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   // At most one retry per droppable parameter, then give up.
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(url, {
       method: 'POST',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${openaiKey}`,
@@ -178,7 +198,12 @@ async function tldr(text, kind) {
       body: JSON.stringify(buildBody(openaiModel, text, kind)),
     });
 
-    data = await res.json().catch(() => null);
+    // A body that isn't JSON is an API problem, reported below; a body cut off
+    // by the deadline is a timeout, and must surface as one.
+    data = await res.json().catch((err) => {
+      if (signal.aborted) throw err;
+      return null;
+    });
     if (res.ok) {
       ok = true;
       break;

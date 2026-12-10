@@ -45,9 +45,24 @@ function baseUrlProblem(value) {
   } catch {
     return 'The API base URL is not a valid URL.';
   }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.protocol === 'https:' || (url.protocol === 'http:' && local)) return null;
-  return 'The API base URL must use https://.';
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+    return 'The API base URL must use https://.';
+  }
+  if (url.search || url.hash) return 'The API base URL must not have a query string or fragment.';
+  return null;
+}
+
+// Endpoints other than api.openai.com need an optional host permission; Chrome
+// asks the user, which is only allowed during a click, so this runs on Save.
+async function allowed(value) {
+  const origin = new URL(value).origin;
+  if (origin === 'https://api.openai.com') return true;
+  try {
+    return await chrome.permissions.request({ origins: [`${origin}/*`] });
+  } catch {
+    return false;
+  }
 }
 
 let clearStatus = null;
@@ -63,6 +78,10 @@ document.getElementById('save').addEventListener('click', async () => {
   if (problem) {
     say(problem, { sticky: true });
     base.focus();
+    return;
+  }
+  if (!(await allowed(openaiBaseUrl))) {
+    say(`Not saved: the extension needs access to ${new URL(openaiBaseUrl).host} to use it.`, { sticky: true });
     return;
   }
   await chrome.storage.local.set({

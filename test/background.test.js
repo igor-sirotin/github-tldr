@@ -1,5 +1,6 @@
 const fs = require('fs'); const vm = require('vm');
 const SRC = require('path').join(__dirname, '..', 'background.js');
+let granted = new Set(['https://proxy.example/*', 'http://localhost:8080/*']);
 let listener, store = {}, lastReq = null, nextRes, reqLog = [];
 const ctx = vm.createContext({
   chrome: {
@@ -13,6 +14,7 @@ const ctx = vm.createContext({
         remove: (k) => { delete store[k]; return Promise.resolve(); },
       },
     },
+    permissions: { contains: ({ origins }) => Promise.resolve(origins.every((o) => granted.has(o))) },
     runtime: { id: 'ext', onMessage: { addListener: (fn) => { listener = fn; } } },
   },
   fetch: (url, opts) => {
@@ -195,6 +197,24 @@ const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, {
   assert(r.summary === '- local' && lastReq.url === 'http://localhost:8080/v1/chat/completions',
     'plain http is allowed for a proxy on localhost');
   assert(lastReq.opts.signal instanceof AbortSignal, 'requests carry a timeout signal');
+
+  lastReq = null;
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'https://proxy.example/v1#x' };
+  r = await call('fragment case');
+  assert(/query string or fragment/.test(r.error || '') && lastReq === null, 'base URL with a fragment is refused');
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'https://other.example/v1' };
+  r = await call('no permission case');
+  assert(/No access to other.example/.test(r.error || '') && lastReq === null,
+    'an endpoint without its optional host permission is refused with a clear error');
+
+  // A body cut off by the deadline is a timeout, not an empty response.
+  store = { openaiKey: 'sk-test', openaiModel: 'slow-model' };
+  nextRes = () => ({ ok: true, json: () => {
+    Object.defineProperty(lastReq.opts.signal, 'aborted', { value: true });
+    const e = new Error('timed out'); e.name = 'TimeoutError'; return Promise.reject(e);
+  } });
+  r = await call('slow body case');
+  assert(/within 60 seconds/.test(r.error || ''), `a body cut off by the timeout reports the timeout (got ${r.error})`);
 
   // Only this extension may ask, and only with text.
   const foreign = await new Promise((res) => {

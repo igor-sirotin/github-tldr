@@ -30,6 +30,9 @@ chrome.storage.local.set({ openaiModel: 'gpt-5.6-luna' })    // optional
 chrome.storage.local.set({ openaiBaseUrl: 'https://api.openai.com/v1' }) // optional, https only
 ```
 
+Set another base URL through the options page instead: saving it asks Chrome for
+access to that origin, which the console route skips.
+
 The key lives in `chrome.storage.local` for this browser profile only. The API
 call is made from the service worker, so the key is never exposed to page
 scripts on github.com.

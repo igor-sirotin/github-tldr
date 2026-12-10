@@ -11,7 +11,12 @@ publish_type="${2:-DEFAULT_PUBLISH}"
 base="https://chromewebstore.googleapis.com"
 item="publishers/${CWS_PUBLISHER_ID}/items/${CWS_ITEM_ID}"
 auth=(-H "Authorization: Bearer ${CWS_TOKEN}")
-api() { curl -sS --fail-with-body --retry 3 "${auth[@]}" "$@"; }
+# On an HTTP error, print the API's error body (curl keeps it with --fail-with-body) before failing.
+api() {
+  local body
+  body="$(curl -sS --fail-with-body --retry 3 "${auth[@]}" "$@")" || { echo "$body" >&2; return 1; }
+  printf '%s\n' "$body"
+}
 
 echo "Uploading $zip"
 res="$(api -X POST -H 'Content-Type: application/zip' --data-binary "@${zip}" "${base}/upload/v2/${item}:upload")"

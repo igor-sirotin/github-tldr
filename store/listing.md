@@ -50,6 +50,7 @@ Summarize a GitHub comment or Markdown file the user chooses, with the OpenAI AP
 **Permission justifications:**
 - `storage`: Saves the user's OpenAI API key, model and API base URL, and a cache of the summaries already made.
 - Host permission `https://api.openai.com/*`: Sends the text the user chose to summarize to the OpenAI API, from the service worker, so the key never reaches the page.
+- Optional host permissions `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`: Requested only when the user saves a different OpenAI-compatible API base URL in the options, and only for that one origin, so the request can reach it.
 - Host permission (content script on `https://github.com/*`): Adds the TLDR menu entry and button on GitHub and shows the summary above the comment or file.
 
 **Remote code:** No, I am not using remote code.

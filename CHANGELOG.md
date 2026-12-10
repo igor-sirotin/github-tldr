@@ -8,7 +8,11 @@ First Chrome Web Store release.
 
 - The API key could be sent over plain http: any base URL was accepted. The options page and the
   service worker now require https (plain http only for a proxy on `localhost`).
-- A request that never answered left "Summarizing…" up for good. Requests now time out after 60 s.
+- A request that never answered left "Summarizing…" up for good. A summary now times out after 60 s,
+  retries included.
+- A custom API base URL failed with "Failed to fetch" unless the endpoint allowed CORS, since only
+  api.openai.com was a host permission. Saving another base URL now asks for access to that origin
+  (optional host permission). Base URLs with a query string or fragment are refused.
 - The options page said the key was never sent anywhere but api.openai.com, which was not true
   with a custom base URL.
 - The service worker now ignores messages that don't come from the extension itself or carry no text.

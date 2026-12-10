@@ -8,21 +8,24 @@ name: Release
 # publisher, trusted by the WIF provider for this repo), CWS_PUBLISHER_ID, CWS_ITEM_ID.
 on:
   release:
-    types: [published]
+    types: [published] # pre-releases build and attach the zip, but are never sent to the store
   workflow_dispatch: # dry run: test and build the zip, no upload
 
 permissions:
   contents: read
 
 jobs:
+  # Runs third-party dev dependencies (tests), so it gets a read-only token that isn't left on disk.
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # attach the zip to the release
+      contents: read
     outputs:
       zip: ${{ steps.package.outputs.zip }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -30,24 +33,37 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - id: package
+        shell: bash # pipefail: a version/tag mismatch fails here, not at upload
         env:
           TAG: ${{ github.event_name == 'release' && github.ref_name || '' }}
         run: |
-          tag="$TAG"
-          zip="$(node scripts/package.mjs $tag | tail -1)"
+          zip="$(node scripts/package.mjs ${TAG:+"$TAG"} | tail -1)"
           echo "zip=$(basename "$zip")" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: extension
           path: dist/*.zip
           if-no-files-found: error
-      - if: github.event_name == 'release'
-        env:
+
+  # Only this job can write to the repo, and it runs no project code.
+  attach:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+          path: dist
+      - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
 
   publish:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' && !github.event.release.prerelease
     needs: build
     runs-on: ubuntu-latest
     environment: chrome-web-store
@@ -56,6 +72,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: extension
@@ -71,4 +89,5 @@ jobs:
           CWS_TOKEN: ${{ steps.gcp.outputs.access_token }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
-        run: scripts/cws-publish.sh "dist/${{ needs.build.outputs.zip }}"
+          ZIP: ${{ needs.build.outputs.zip }}
+        run: scripts/cws-publish.sh "dist/$ZIP"

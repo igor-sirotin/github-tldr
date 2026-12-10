@@ -8,7 +8,7 @@
 // Usage: OPENAI_API_KEY=sk-... npm run capture [-- <comment page URL> <repository URL>]
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -26,7 +26,12 @@ mkdirSync(docs, { recursive: true });
 const extId = [...createHash('sha256').update(extDir).digest('hex').slice(0, 32)]
   .map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 
-const ctx = await chromium.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'tldr-')), {
+// The profile holds the API key, so it is deleted however the script ends.
+const profile = mkdtempSync(path.join(tmpdir(), 'tldr-'));
+const cleanup = () => rmSync(profile, { recursive: true, force: true });
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
+const ctx = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: false,
   args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
