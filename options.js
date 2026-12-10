@@ -36,12 +36,39 @@ document.getElementById('clear').addEventListener('click', async () => {
   showCacheSize();
 });
 
+// The key is sent to this URL, so it has to be https (plain http only for a
+// proxy on this machine). background.js enforces the same rule.
+function baseUrlProblem(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'The API base URL is not a valid URL.';
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol === 'https:' || (url.protocol === 'http:' && local)) return null;
+  return 'The API base URL must use https://.';
+}
+
+let clearStatus = null;
+function say(text, { sticky = false } = {}) {
+  clearTimeout(clearStatus);
+  status.textContent = text;
+  if (!sticky) clearStatus = setTimeout(() => (status.textContent = ''), 1500);
+}
+
 document.getElementById('save').addEventListener('click', async () => {
+  const openaiBaseUrl = base.value.trim() || DEFAULTS.openaiBaseUrl;
+  const problem = baseUrlProblem(openaiBaseUrl);
+  if (problem) {
+    say(problem, { sticky: true });
+    base.focus();
+    return;
+  }
   await chrome.storage.local.set({
     openaiKey: key.value.trim(),
     openaiModel: model.value.trim() || DEFAULTS.openaiModel,
-    openaiBaseUrl: base.value.trim() || DEFAULTS.openaiBaseUrl,
+    openaiBaseUrl,
   });
-  status.textContent = 'Saved';
-  setTimeout(() => (status.textContent = ''), 1500);
+  say('Saved');
 });

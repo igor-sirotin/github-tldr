@@ -15,20 +15,20 @@
   <main>
     <section>
       <h2 class="label">OpenAI</h2>
-      <label class="field">
-        <span>API key</span>
+      <div class="field">
+        <label for="key">API key</label>
         <input id="key" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
-        <p class="hint">Stored locally in this browser profile, never sent anywhere but api.openai.com.</p>
-      </label>
-      <label class="field">
-        <span>Model</span>
+        <p class="hint">Stored in this browser profile only, and sent only to the API base URL below.</p>
+      </div>
+      <div class="field">
+        <label for="model">Model</label>
         <input id="model" type="text" placeholder="gpt-5.6-luna" spellcheck="false">
-      </label>
-      <label class="field">
-        <span>API base URL</span>
-        <input id="base" type="text" placeholder="https://api.openai.com/v1" spellcheck="false">
-        <p class="hint">Change only for an OpenAI-compatible proxy.</p>
-      </label>
+      </div>
+      <div class="field">
+        <label for="base">API base URL</label>
+        <input id="base" type="url" placeholder="https://api.openai.com/v1" spellcheck="false">
+        <p class="hint">Change only for an OpenAI-compatible proxy. Must be https.</p>
+      </div>
     </section>
 
     <section>
@@ -40,7 +40,7 @@
 
   <footer>
     <button id="save" class="primary">Save</button>
-    <span id="status"></span>
+    <span id="status" role="status"></span>
   </footer>
 
   <script src="options.js"></script>

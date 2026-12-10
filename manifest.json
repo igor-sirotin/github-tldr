@@ -1,13 +1,23 @@
 {
   "manifest_version": 3,
   "name": "GitHub TLDR",
-  "version": "1.5.0",
-  "description": "Adds a TLDR entry to the GitHub comment menu, and a TLDR button to READMEs and Markdown files, summarized with OpenAI.",
+  "version": "1.6.0",
+  "description": "Summarizes GitHub comments, READMEs and Markdown files in three bullets, using your own OpenAI API key.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": ["storage"],
   "host_permissions": ["https://api.openai.com/*"],
   "background": { "service_worker": "background.js" },
   "options_page": "options.html",
-  "action": { "default_popup": "options.html", "default_title": "GitHub TLDR settings" },
+  "action": {
+    "default_popup": "options.html",
+    "default_title": "GitHub TLDR settings",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
   "content_scripts": [
     {
       "matches": ["https://github.com/*"],

@@ -1,0 +1,9 @@
+{
+  "name": "GitHub TLDR",
+  "tagline": "Long threads, in three bullets",
+  "screenshots": [
+    { "image": "docs/comment.png", "caption": "Summarize any comment from its menu" },
+    { "image": "docs/readme.png", "caption": "Or a README, before you read all of it" },
+    { "image": "docs/options.png", "caption": "Your own OpenAI key, stored only in your browser" }
+  ]
+}

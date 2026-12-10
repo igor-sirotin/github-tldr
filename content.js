@@ -367,11 +367,11 @@ function fitMesh(item, mesh) {
   const cs = getComputedStyle(item);
   // The mesh is only positioned against the item if the item is positioned.
   if (cs.position === 'static') item.style.position = 'relative';
-  const inset = ['top', 'right', 'bottom', 'left']
-    .map((side) => `-${borderWidth(cs, side)}px`)
-    .join(' ');
-  // Set with priority, so a host rule cannot move the overlay either.
-  mesh.style.setProperty('inset', inset, 'important');
+  // One longhand per side, each set with priority, so a host rule cannot move
+  // the overlay either.
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    mesh.style.setProperty(side, `${-borderWidth(cs, side) || 0}px`, 'important');
+  }
 }
 
 function closeMenu(el) {

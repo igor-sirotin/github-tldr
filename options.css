@@ -102,7 +102,7 @@ section { padding-top: var(--space-7); }
 .label::after { content: ""; flex: 1; height: var(--hairline-width); background: var(--border); }
 /* Input label: the same mono label, without the rule. */
 .field { display: block; margin-bottom: var(--space-6); }
-.field > span:first-child {
+.field > label {
   display: block;
   margin-bottom: var(--space-4);
   font: var(--type-label);
@@ -116,7 +116,7 @@ section { padding-top: var(--space-7); }
 .hint { color: var(--text-secondary); margin-bottom: var(--space-5); }
 
 /* Input / Textarea: 1px strong border, 8px radius, focus darkens the border only. */
-input[type="text"], input[type="password"] {
+input[type="text"], input[type="password"], input[type="url"] {
   display: block;
   width: 100%;
   min-width: 0;

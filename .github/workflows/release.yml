@@ -1,0 +1,74 @@
+name: Release
+
+# Publish a GitHub Release vX.Y.Z (matching manifest.json) to ship it to the Chrome Web Store.
+# The publish job runs in the `chrome-web-store` environment, which needs Igor's approval.
+# Auth is keyless: GitHub OIDC -> GCP Workload Identity Federation -> service account token.
+# Needs, in repo settings: environment `chrome-web-store` (required reviewer), and Actions
+# variables GCP_WIF_PROVIDER, CWS_SERVICE_ACCOUNT (a service account added to the CWS
+# publisher, trusted by the WIF provider for this repo), CWS_PUBLISHER_ID, CWS_ITEM_ID.
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # dry run: test and build the zip, no upload
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the zip to the release
+    outputs:
+      zip: ${{ steps.package.outputs.zip }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - id: package
+        env:
+          TAG: ${{ github.event_name == 'release' && github.ref_name || '' }}
+        run: |
+          tag="$TAG"
+          zip="$(node scripts/package.mjs $tag | tail -1)"
+          echo "zip=$(basename "$zip")" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+      - if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+          path: dist
+      - id: gcp
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+      - env:
+          CWS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+        run: scripts/cws-publish.sh "dist/${{ needs.build.outputs.zip }}"

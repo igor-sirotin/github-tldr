@@ -26,6 +26,7 @@ function promptFor(kind) {
 }
 
 const MAX_CHARS = 12000; // keep requests cheap; comments are rarely longer
+const REQUEST_TIMEOUT_MS = 60000; // a hung request must not leave "Summarizing…" up forever
 const MAX_OUTPUT_TOKENS = 500; // a 3-bullet TLDR, with headroom for reasoning tokens
 
 // Model families disagree about parameters: reasoning models want
@@ -135,17 +136,33 @@ async function getSettings() {
   return { ...DEFAULTS, ...stored };
 }
 
+// The key goes in a header to this URL, so it must never travel in the clear.
+// Plain http is accepted only for a proxy on this machine.
+function endpoint(baseUrl) {
+  let url;
+  try {
+    url = new URL(String(baseUrl).replace(/\/+$/, '') + '/chat/completions');
+  } catch {
+    throw new Error('The API base URL in the extension options is not a valid URL.');
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+    throw new Error('The API base URL must use https:// (plain http only for localhost).');
+  }
+  return url.href;
+}
+
 async function tldr(text, kind) {
   const { openaiKey, openaiModel, openaiBaseUrl } = await getSettings();
   if (!openaiKey) {
     throw new Error('No OpenAI API key set. Open the extension options and add one.');
   }
+  const url = endpoint(openaiBaseUrl);
 
   const key = cacheKey(openaiModel, keyedText(text, kind));
   const cache = await readCache();
   if (cache[key]) return cache[key].summary;
 
-  const url = `${openaiBaseUrl.replace(/\/+$/, '')}/chat/completions`;
   let data = null;
   let ok = false;
 
@@ -153,6 +170,7 @@ async function tldr(text, kind) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${openaiKey}`,
@@ -191,17 +209,26 @@ async function tldr(text, kind) {
   return summary;
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === 'peek') {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  // Only this extension's own content scripts and pages talk to us, and only
+  // with text to summarize.
+  if (sender?.id !== chrome.runtime.id) return;
+  if (typeof msg?.text !== 'string') return;
+
+  if (msg.type === 'peek') {
     peek(msg.text, msg.kind)
       .then((summary) => sendResponse(summary ? { summary, cached: true } : {}))
       .catch(() => sendResponse({}));
     return true;
   }
 
-  if (msg?.type !== 'tldr') return;
+  if (msg.type !== 'tldr') return;
   tldr(msg.text, msg.kind)
     .then((summary) => sendResponse({ summary }))
-    .catch((err) => sendResponse({ error: err.message }));
+    .catch((err) =>
+      sendResponse({
+        error: err.name === 'TimeoutError' ? 'The API did not answer within 60 seconds.' : err.message,
+      })
+    );
   return true; // keep the message channel open for the async reply
 });
