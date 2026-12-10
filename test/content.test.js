@@ -172,8 +172,9 @@ assert(new Set(phases).size > 1, `phases differ between entries (got ${phases.jo
 
 const mesh = actionable(entryA).querySelector('.gh-tldr-mesh');
 assert(mesh, 'hover mesh is built into the entry');
-assert(mesh.style.inset === '-0px -0px -0px -0px',
-  `no border on this item, so the mesh sits flush (got ${JSON.stringify(mesh.style.inset)})`);
+const sides = (m) => ['top', 'right', 'bottom', 'left'].map((s) => m.style.getPropertyValue(s)).join(' ');
+assert(sides(mesh) === '0px 0px 0px 0px',
+  `no border on this item, so the mesh sits flush (got ${JSON.stringify(sides(mesh))})`);
 assert(mesh.querySelectorAll('.gh-tldr-blob').length === 7, 'mesh has the seven blobs the design animates');
 assert(mesh.getAttribute('aria-hidden') === 'true', 'mesh is decorative');
 assert(actionable(entryA).firstElementChild === mesh, 'mesh sits behind the icon and label');
@@ -290,8 +291,8 @@ assert(sent.filter((m) => m.type === 'peek').length === 5,
   // The measured fit: this item has a 2px border, so the mesh is pulled out
   // over it and covers the same box the item's background does.
   const portalMesh = portalEntry.querySelector('.gh-tldr-mesh');
-  assert(portalMesh.style.inset === '-2px -2px -2px -2px',
-    `mesh is fitted to the border box, not the padding box (got ${JSON.stringify(portalMesh.style.inset)})`);
+  assert(sides(portalMesh) === '-2px -2px -2px -2px',
+    `mesh is fitted to the border box, not the padding box (got ${JSON.stringify(sides(portalMesh))})`);
 
   const portalWand = portalEntry.querySelector('svg.gh-tldr-wand');
   assert(portalWand.closest('[class*="prc-ActionList-Visual"]'), 'wand stays in the visual slot');

@@ -36,12 +36,58 @@ document.getElementById('clear').addEventListener('click', async () => {
   showCacheSize();
 });
 
+// The key is sent to this URL, so it has to be https (plain http only for a
+// proxy on this machine). background.js enforces the same rule.
+function baseUrlProblem(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'The API base URL is not a valid URL.';
+  }
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+    return 'The API base URL must use https://.';
+  }
+  if (url.search || url.hash) return 'The API base URL must not have a query string or fragment.';
+  return null;
+}
+
+// Endpoints other than api.openai.com need an optional host permission; Chrome
+// asks the user, which is only allowed during a click, so this runs on Save.
+async function allowed(value) {
+  const origin = new URL(value).origin;
+  if (origin === 'https://api.openai.com') return true;
+  try {
+    return await chrome.permissions.request({ origins: [`${origin}/*`] });
+  } catch {
+    return false;
+  }
+}
+
+let clearStatus = null;
+function say(text, { sticky = false } = {}) {
+  clearTimeout(clearStatus);
+  status.textContent = text;
+  if (!sticky) clearStatus = setTimeout(() => (status.textContent = ''), 1500);
+}
+
 document.getElementById('save').addEventListener('click', async () => {
+  const openaiBaseUrl = base.value.trim() || DEFAULTS.openaiBaseUrl;
+  const problem = baseUrlProblem(openaiBaseUrl);
+  if (problem) {
+    say(problem, { sticky: true });
+    base.focus();
+    return;
+  }
+  if (!(await allowed(openaiBaseUrl))) {
+    say(`Not saved: the extension needs access to ${new URL(openaiBaseUrl).host} to use it.`, { sticky: true });
+    return;
+  }
   await chrome.storage.local.set({
     openaiKey: key.value.trim(),
     openaiModel: model.value.trim() || DEFAULTS.openaiModel,
-    openaiBaseUrl: base.value.trim() || DEFAULTS.openaiBaseUrl,
+    openaiBaseUrl,
   });
-  status.textContent = 'Saved';
-  setTimeout(() => (status.textContent = ''), 1500);
+  say('Saved');
 });

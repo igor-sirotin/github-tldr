@@ -33,12 +33,12 @@ JSDOM.fromURL(file, { runScripts: 'dangerously', resources: 'usable', pretendToB
       // own children must keep that spacing; only the mesh opts out.
       const win = dom.window;
       const hostChild = entry.querySelector('.ActionList-item-visual');
-      assert(win.getComputedStyle(hostChild).marginRight.includes('control-medium-gap'),
+      assert(!['', '0px'].includes(win.getComputedStyle(hostChild).marginRight),
         "the preview really does reproduce GitHub's child-spacing rule");
       const meshEl = entry.querySelector('.gh-tldr-mesh');
       assert(win.getComputedStyle(meshEl).marginRight === '0px',
         `the mesh opts out of it, so the fill is not shrunk on the right (got ${win.getComputedStyle(meshEl).marginRight})`);
-      assert(meshEl.style.getPropertyPriority('inset') === 'important',
+      assert(['top', 'right', 'bottom', 'left'].every((s) => meshEl.style.getPropertyPriority(s) === 'important'),
         'and its measured inset is set with priority, so a host rule cannot move it');
 
       // jsdom computes no geometry, so compare the boxes by proxy: the element

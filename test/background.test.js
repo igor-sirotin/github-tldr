@@ -1,5 +1,6 @@
 const fs = require('fs'); const vm = require('vm');
 const SRC = require('path').join(__dirname, '..', 'background.js');
+let granted = new Set(['https://proxy.example/*', 'http://localhost:8080/*']);
 let listener, store = {}, lastReq = null, nextRes, reqLog = [];
 const ctx = vm.createContext({
   chrome: {
@@ -13,19 +14,22 @@ const ctx = vm.createContext({
         remove: (k) => { delete store[k]; return Promise.resolve(); },
       },
     },
-    runtime: { onMessage: { addListener: (fn) => { listener = fn; } } },
+    permissions: { contains: ({ origins }) => Promise.resolve(origins.every((o) => granted.has(o))) },
+    runtime: { id: 'ext', onMessage: { addListener: (fn) => { listener = fn; } } },
   },
   fetch: (url, opts) => {
     lastReq = { url, opts };
     reqLog.push({ url, body: JSON.parse(opts.body) });
     return Promise.resolve(typeof nextRes === 'function' ? nextRes() : nextRes);
   },
+  AbortSignal,
+  URL,
   console,
 });
 vm.runInContext(fs.readFileSync(SRC, 'utf8'), ctx);
 
 const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exitCode = 1; } else console.log('ok -', m); };
-const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, {}, res); });
+const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, { id: 'ext' }, res); });
 
 (async () => {
   assert(typeof listener === 'function', 'background registers a message listener');
@@ -65,7 +69,7 @@ const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, {
   assert(/spent the token budget on reasoning/.test(r.error), 'truncated-by-reasoning gets a specific message');
 
   // --- cache ---
-  const peek = (text) => new Promise((res) => { listener({ type: 'peek', text }, {}, res); });
+  const peek = (text) => new Promise((res) => { listener({ type: 'peek', text }, { id: 'ext' }, res); });
   const COMMENT = 'A comment worth summarizing, long enough to be cached.';
 
   store = { openaiKey: 'sk-test' };
@@ -98,7 +102,7 @@ const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, {
   delete store.openaiModel;
 
   // --- documents: README and other Markdown files ---
-  const doc = (type, text) => new Promise((res) => { listener({ type, text, kind: 'document' }, {}, res); });
+  const doc = (type, text) => new Promise((res) => { listener({ type, text, kind: 'document' }, { id: 'ext' }, res); });
 
   p = await doc('peek', COMMENT);
   assert(!p.summary, 'the same text read as a document misses the comment\'s cache entry');
@@ -178,4 +182,49 @@ const call = (text) => new Promise((res) => { listener({ type: 'tldr', text }, {
     json: () => Promise.resolve({ error: { message: 'Rate limit reached' } }) };
   r = await call('rate limited case');
   assert(r.error === 'Rate limit reached' && reqLog.length === 1, 'rate limit surfaces immediately, no retry loop');
+
+  // The key is sent in a header, so it never goes to a plain-http endpoint.
+  lastReq = null;
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'http://proxy.example.com/v1' };
+  r = await call('insecure endpoint case');
+  assert(/https/.test(r.error || '') && lastReq === null, 'plain-http base URL is refused before any request');
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'not a url' };
+  r = await call('invalid endpoint case');
+  assert(/not a valid URL/.test(r.error || '') && lastReq === null, 'invalid base URL is refused');
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'http://localhost:8080/v1/' };
+  nextRes = { ok: true, json: () => Promise.resolve({ choices: [{ message: { content: '- local' } }] }) };
+  r = await call('local proxy case');
+  assert(r.summary === '- local' && lastReq.url === 'http://localhost:8080/v1/chat/completions',
+    'plain http is allowed for a proxy on localhost');
+  assert(lastReq.opts.signal instanceof AbortSignal, 'requests carry a timeout signal');
+
+  lastReq = null;
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'https://proxy.example/v1#x' };
+  r = await call('fragment case');
+  assert(/query string or fragment/.test(r.error || '') && lastReq === null, 'base URL with a fragment is refused');
+  store = { openaiKey: 'sk-test', openaiBaseUrl: 'https://other.example/v1' };
+  r = await call('no permission case');
+  assert(/No access to other.example/.test(r.error || '') && lastReq === null,
+    'an endpoint without its optional host permission is refused with a clear error');
+
+  // A body cut off by the deadline is a timeout, not an empty response.
+  store = { openaiKey: 'sk-test', openaiModel: 'slow-model' };
+  nextRes = () => ({ ok: true, json: () => {
+    Object.defineProperty(lastReq.opts.signal, 'aborted', { value: true });
+    const e = new Error('timed out'); e.name = 'TimeoutError'; return Promise.reject(e);
+  } });
+  r = await call('slow body case');
+  assert(/within 60 seconds/.test(r.error || ''), `a body cut off by the timeout reports the timeout (got ${r.error})`);
+
+  // Only this extension may ask, and only with text.
+  const foreign = await new Promise((res) => {
+    const kept = listener({ type: 'tldr', text: 'x' }, { id: 'someone-else' }, res);
+    if (!kept) res('ignored');
+  });
+  assert(foreign === 'ignored', 'messages from another extension are ignored');
+  const bad = await new Promise((res) => {
+    const kept = listener({ type: 'tldr', text: { length: 1 } }, { id: 'ext' }, res);
+    if (!kept) res('ignored');
+  });
+  assert(bad === 'ignored', 'a message without string text is ignored');
 })();

@@ -1,0 +1,20 @@
+{
+  "name": "github-tldr",
+  "version": "1.6.0",
+  "description": "Chrome extension: summarizes GitHub comments and Markdown files with the OpenAI API",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node scripts/e2e.mjs",
+    "package": "node scripts/package.mjs",
+    "store:assets": "node scripts/store-assets.mjs",
+    "shots": "node scripts/options-shots.mjs",
+    "capture": "node scripts/capture.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.1.0",
+    "playwright": "^1.63.0"
+  },
+  "private": true,
+  "license": "MIT",
+  "type": "commonjs"
+}

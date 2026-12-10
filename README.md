@@ -10,10 +10,14 @@ just left of GitHub's *Outline* button.
 
 ## Install
 
+From the Chrome Web Store once it is listed there; until then, unpacked:
+
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select this folder.
 3. Click the extension icon (or **Details → Extension options**) and paste your
    OpenAI API key, then **Save**.
+
+Privacy policy: https://igorsirotin.dev/projects/github-tldr/privacy/
 
 ## Setting the key from the console instead
 
@@ -23,8 +27,11 @@ Open the extension's options page (or its service worker console from
 ```js
 chrome.storage.local.set({ openaiKey: 'sk-...' })            // key
 chrome.storage.local.set({ openaiModel: 'gpt-5.6-luna' })    // optional
-chrome.storage.local.set({ openaiBaseUrl: 'https://api.openai.com/v1' }) // optional
+chrome.storage.local.set({ openaiBaseUrl: 'https://api.openai.com/v1' }) // optional, https only
 ```
+
+Set another base URL through the options page instead: saving it asks Chrome for
+access to that origin, which the console route skips.
 
 The key lives in `chrome.storage.local` for this browser profile only. The API
 call is made from the service worker, so the key is never exposed to page
@@ -73,6 +80,9 @@ second request.
 | `background.js` | OpenAI request, summary cache |
 | `options.html` / `options.js` | Key, model and base URL settings, cache size and clear |
 | `options.css`, `tokens.css`, `fonts/` | Options page styles: Igor Sirotin Design System (Claude Design); `tokens.css` copied verbatim, fonts bundled so the page makes no outside requests |
+| `icons/` | Extension icons, rendered from `store/icon.svg` |
+| `store/` | Chrome Web Store listing text (`listing.md`), icon source, image config; `store/out/` holds the rendered images |
+| `scripts/` | Packaging, store images, screenshots, end-to-end test, Chrome Web Store upload |
 
 ## Previewing without installing
 
@@ -261,19 +271,42 @@ never fails the summary. The options page shows the entry count and clears it.
 
 ## Tests
 
-Two small Node harnesses run the real source files against a fake `chrome` API —
-`content.test.js` drives a simulated GitHub DOM (jsdom), `document.test.js`
-does the same for README and Markdown file pages (markup trimmed from fetched
-github.com pages), `background.test.js` stubs `fetch` and checks request shaping
-and error handling.
-
 ```sh
-npm install jsdom      # only dependency, only needed for the DOM test
-node test/content.test.js
-node test/document.test.js
-node test/background.test.js
-node test/preview.test.js
+npm ci
+npm test         # unit tests (Node + jsdom)
+npm run e2e      # the real extension in Chromium (Playwright), no network
 ```
 
-`preview.test.js` loads `preview.html` the way a browser would, so the preview
-page can't silently rot as the content script changes.
+The unit tests run the real source files against a fake `chrome` API:
+`content.test.js` drives a simulated GitHub DOM, `document.test.js` does the
+same for README and Markdown file pages (markup trimmed from fetched github.com
+pages), `background.test.js` stubs `fetch` and checks request shaping, error
+handling and the https rule for the base URL. `preview.test.js` loads
+`preview.html` the way a browser would, so the preview page can't silently rot
+as the content script changes.
+
+`npm run e2e` loads the unpacked extension into Chromium, serves
+`test/fixtures/github.html` as a github.com page and fakes the OpenAI API with a
+route: it saves a key in the options page, summarizes a comment from its menu
+and a README from its button, and checks the cache after a reload. Where
+Chromium is already installed, `CHROMIUM_PATH=/path/to/chrome npm run e2e`
+skips `npx playwright install`.
+
+CI runs both, and builds the zip, on every pull request.
+
+## Releasing
+
+1. Bump `version` in `manifest.json` and `package.json` (they must match) and
+   move the `CHANGELOG.md` entry out of *unreleased*.
+2. Publish a GitHub Release tagged `vX.Y.Z`. `.github/workflows/release.yml`
+   tests, builds `dist/github-tldr-X.Y.Z.zip`, attaches it to the release and,
+   after approval in the `chrome-web-store` environment, uploads it to the
+   Chrome Web Store and submits it for review (`scripts/cws-publish.sh`). Auth is
+   keyless: GitHub OIDC → GCP Workload Identity Federation → a service account on
+   the CWS publisher.
+
+The repository needs the `chrome-web-store` environment and the Actions
+variables `GCP_WIF_PROVIDER`, `CWS_SERVICE_ACCOUNT`, `CWS_PUBLISHER_ID` and
+`CWS_ITEM_ID`. The very first upload is manual, because the API can't create a
+store item. Listing text and images that the API can't set are in
+`store/listing.md`; render the images with `npm run store:assets`.

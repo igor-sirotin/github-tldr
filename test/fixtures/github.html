@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Served as https://github.com/... by scripts/e2e.mjs, so the real content script runs on it.
+     A classic comment with its details-menu, and a README with an Outline button, trimmed from
+     github.com markup (see test/content.test.js and test/document.test.js). -->
+<html lang="en">
+<head><meta charset="utf-8"><title>e2e fixture</title></head>
+<body>
+  <div class="js-comment-container" id="comment">
+    <div class="timeline-comment-header">
+      <details class="details-overlay" id="menu">
+        <summary class="timeline-comment-action" id="kebab">…</summary>
+        <details-menu class="dropdown-menu">
+          <span><button class="dropdown-item btn-link" role="menuitem">
+            <svg class="octicon octicon-link" width="16" height="16" aria-hidden="true"><path d="M0 0"/></svg>
+            Copy link</button></span>
+          <span><button class="dropdown-item btn-link js-comment-quote-reply" role="menuitem">
+            <svg class="octicon octicon-quote" width="16" height="16" aria-hidden="true"><path d="M0 0"/></svg>
+            Quote reply</button></span>
+          <div class="dropdown-divider" role="none"></div>
+          <span><button class="dropdown-item btn-link" role="menuitem">Edit</button></span>
+        </details-menu>
+      </details>
+    </div>
+    <div class="comment-body js-comment-body">
+      <p>I tried the release candidate on our staging cluster and the migration step fails on tables with
+      more than two million rows, because the batch size is fixed at 50k and the lock timeout is 5s.
+      Could we make the batch size configurable before tagging the release? That blocks our upgrade.</p>
+    </div>
+  </div>
+
+  <div id="readme">
+    <div id="readme-header">
+      <nav aria-label="Repository files"><ul><li><a href="#">README</a></li></ul></nav>
+      <button type="button" aria-label="Outline" id="outline" class="prc-Button-ButtonBase-zzzz"
+        data-size="medium" data-variant="invisible"><svg class="octicon octicon-list-unordered"
+        viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 0"/></svg></button>
+    </div>
+    <article class="markdown-body entry-content container-lg">
+      <h1>Project</h1>
+      <p>This project does something useful, and this README explains how to install it, how to run it
+      and which versions of Node it supports. Run npm ci and then npm start.</p>
+    </article>
+  </div>
+</body>
+</html>
