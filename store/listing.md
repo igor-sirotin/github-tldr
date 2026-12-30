@@ -10,7 +10,7 @@ Keep the description free of keyword lists: CWS rejects them as spam ("Yellow Ar
 
 ## Store listing tab
 
-**Name** (from manifest): GitHub TLDR
+**Name** (from manifest): TLDR for GitHub
 
 **Summary** (from manifest description, ≤132 chars):
 Summarizes GitHub comments, READMEs and Markdown files in three bullets, using your own OpenAI API key.

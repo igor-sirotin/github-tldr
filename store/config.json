@@ -1,5 +1,5 @@
 {
-  "name": "GitHub TLDR",
+  "name": "TLDR for GitHub",
   "tagline": "Long threads, in three bullets",
   "screenshots": [
     { "image": "docs/comment.png", "caption": "Summarize any comment from its menu" },

@@ -1,4 +1,4 @@
-// GitHub TLDR - adds a "TLDR" entry to the ... menu on every GitHub comment,
+// TLDR for GitHub - adds a "TLDR" entry to the ... menu on every GitHub comment,
 // and a TLDR button to rendered Markdown files such as a repository's README.
 
 const BODY_SELECTORS = [

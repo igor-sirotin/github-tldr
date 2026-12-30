@@ -4,6 +4,10 @@
 
 First Chrome Web Store release.
 
+### Changed
+
+- Renamed from GitHub TLDR to TLDR for GitHub, so that the name does not look like GitHub's own product.
+
 ### Fixed
 
 - The API key could be sent over plain http: any base URL was accepted. The options page and the

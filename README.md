@@ -1,4 +1,4 @@
-# GitHub TLDR
+# TLDR for GitHub
 
 A small Chrome/Edge extension (Manifest V3) that adds a **TLDR** entry to the
 `···` menu on every GitHub comment, directly under *Quote reply*. Choose it and
