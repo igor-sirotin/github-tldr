@@ -10,7 +10,7 @@ Keep the description free of keyword lists: CWS rejects them as spam ("Yellow Ar
 
 ## Store listing tab
 
-**Name** (from manifest): GitHub TLDR
+**Name** (from manifest): TLDR for GitHub
 
 **Summary** (from manifest description, ≤132 chars):
 Summarizes GitHub comments, READMEs and Markdown files in three bullets, using your own OpenAI API key.
@@ -27,6 +27,8 @@ Each comment's ··· menu gets a TLDR entry under Quote reply. Choose it and th
 • Summaries are cached in your browser, so opening the page again costs nothing; an edited comment is summarized afresh
 • Fits into GitHub's own menus and buttons, in light and dark mode
 • No analytics, no tracking, no server of its own
+
+An independent project, not affiliated with or endorsed by GitHub or OpenAI.
 
 Open source: https://github.com/igor-sirotin/github-tldr
 ```

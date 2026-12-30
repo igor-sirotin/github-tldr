@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "GitHub TLDR",
+  "name": "TLDR for GitHub",
   "version": "1.6.0",
   "description": "Summarizes GitHub comments, READMEs and Markdown files in three bullets, using your own OpenAI API key.",
   "icons": {
@@ -26,7 +26,7 @@
   "options_page": "options.html",
   "action": {
     "default_popup": "options.html",
-    "default_title": "GitHub TLDR settings",
+    "default_title": "TLDR for GitHub settings",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

@@ -17,8 +17,9 @@ const FILES = [
   'options.js',
   'options.css',
   'tokens.css',
-  'fonts', // with its README, which carries the fonts' OFL notice
+  'fonts', // with the fonts' OFL texts
   'icons',
+  'LICENSE',
 ];
 
 const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8'));

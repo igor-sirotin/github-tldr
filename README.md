@@ -1,4 +1,4 @@
-# GitHub TLDR
+# TLDR for GitHub
 
 A small Chrome/Edge extension (Manifest V3) that adds a **TLDR** entry to the
 `···` menu on every GitHub comment, directly under *Quote reply*. Choose it and
@@ -156,4 +156,6 @@ store item. Listing text and images that the API can't set are in
 
 ## License
 
-[MIT](LICENSE). The fonts are under the SIL Open Font License 1.1.
+[MIT](LICENSE). The fonts are under the SIL Open Font License 1.1, see [`fonts`](fonts).
+
+Not affiliated with, endorsed by or connected to GitHub or OpenAI. GitHub is a trademark of GitHub, Inc.
