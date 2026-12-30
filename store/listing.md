@@ -28,6 +28,8 @@ Each comment's ··· menu gets a TLDR entry under Quote reply. Choose it and th
 • Fits into GitHub's own menus and buttons, in light and dark mode
 • No analytics, no tracking, no server of its own
 
+An independent project, not affiliated with or endorsed by GitHub or OpenAI.
+
 Open source: https://github.com/igor-sirotin/github-tldr
 ```
 
